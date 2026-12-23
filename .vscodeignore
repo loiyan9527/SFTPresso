@@ -1,0 +1,13 @@
+*
+*/**
+**/.DS_Store
+!node_modules/**/*
+!dist/extension.js
+!package.json
+!package.nls.json
+!l10n/**/*
+!README.md
+!LICENSE
+!resources/**/*
+!schema/**/*
+!docs/Configuration.md

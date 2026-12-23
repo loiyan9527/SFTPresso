@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --radius-sm: 4px;
+      --radius-md: 7px;
+      --line: var(--vscode-widget-border, #7775);
+      --soft-line: color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
+      --surface: color-mix(in srgb, var(--vscode-foreground) 4%, transparent);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px 14px 8px 10px;
+      color: var(--vscode-foreground);
+      font: 13px/1.45 var(--vscode-font-family);
+    }
+    #app { min-height: calc(100vh - 20px); display: flex; flex-direction: column; }
+    button, select { font: inherit; color: inherit; }
+    button { border: 0; background: transparent; cursor: pointer; text-align: left; }
+    button:hover, summary:hover { background: var(--vscode-list-hoverBackground); }
+    button:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 1px solid var(--vscode-focusBorder);
+      outline-offset: -1px;
+    }
+    .bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--space-2); margin-bottom: var(--space-2);
+      padding: 0 2px var(--space-2); border-bottom: 1px solid var(--soft-line);
+    }
+    .label { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .action { padding: 5px 8px; border-radius: var(--radius-sm); flex-shrink: 0; }
+    .repo-group { margin: 0; padding: 4px 0; }
+    .repo-group + .repo-group { border-top: 1px solid var(--soft-line); }
+    .repo-group > summary {
+      display: flex; align-items: center; gap: 7px; min-height: 30px;
+      padding: 5px 7px; border-radius: var(--radius-sm);
+      cursor: pointer; list-style: none; font-weight: 600; overflow-wrap: anywhere;
+    }
+    .repo-group > summary::-webkit-details-marker { display: none; }
+    .repo-group > summary::before {
+      content: ""; width: 0; height: 0; flex: 0 0 auto;
+      border-top: 4px solid transparent; border-bottom: 4px solid transparent;
+      border-left: 5px solid var(--vscode-descriptionForeground);
+      transition: transform 100ms ease;
+    }
+    .repo-group[open] > summary::before { transform: rotate(90deg); }
+    .env {
+      display: block; width: calc(100% - 18px); min-height: 28px;
+      margin-left: 18px; padding: 4px 9px;
+      border-radius: var(--radius-sm);
+    }
+    button.context-target, summary.context-target {
+      background: var(--vscode-list-inactiveSelectionBackground, var(--vscode-list-hoverBackground));
+      color: var(--vscode-list-inactiveSelectionForeground, var(--vscode-foreground));
+    }
+    .muted { color: var(--vscode-descriptionForeground); font-size: 12px; }
+    .empty { padding: 10px 8px; color: var(--vscode-descriptionForeground); }
+    .repo-name { font-size: 14px; font-weight: 600; }
+    .browser { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+    .target { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
+    .repo-back {
+      display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;
+      padding: 6px 4px; border-radius: var(--radius-sm); font-size: 16px; font-weight: 700;
+    }
+    .repo-back span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .repo-back .back-arrow { color: var(--vscode-descriptionForeground); flex-shrink: 0; font-size: 13px; }
+    select {
+      width: 100%; padding: 6px 20px 6px 10px; border-radius: var(--radius-sm);
+      background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground);
+      border: 1px solid var(--vscode-dropdown-border, var(--line));
+    }
+    .env-select { position: relative; flex: 0 0 42%; min-width: 96px; max-width: 190px; }
+    .env-select select { appearance: none; width: 100%; padding: 6px 30px 6px 10px; cursor: pointer; }
+    .env-select::after {
+      content: ""; position: absolute; right: 12px; top: 50%;
+      width: 6px; height: 6px; border-right: 1.5px solid var(--vscode-dropdown-foreground);
+      border-bottom: 1.5px solid var(--vscode-dropdown-foreground);
+      transform: translateY(-70%) rotate(45deg); pointer-events: none;
+    }
+    .location { display: flex; align-items: center; gap: 6px; margin-bottom: var(--space-2); }
+    .location .action { border: 1px solid var(--soft-line); }
+    .path-display {
+      flex: 1; min-width: 0; padding: 6px 9px; border-radius: var(--radius-sm);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--soft-line));
+    }
+    .listing {
+      flex: 1; display: flex; flex-direction: column; min-height: 200px;
+      border: 1px solid var(--soft-line); border-radius: var(--radius-md); overflow: hidden;
+    }
+    .columns, .file-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) 65px;
+      align-items: center; gap: 6px; width: 100%;
+    }
+    .columns {
+      padding: 7px 10px; background: var(--surface); color: var(--vscode-descriptionForeground);
+      border-bottom: 1px solid var(--soft-line); font-size: 12px;
+    }
+    .file-rows { flex: 1; padding: 4px; }
+    .file-row { min-height: 29px; padding: 5px 6px; border-radius: var(--radius-sm); }
+    .file-row:disabled { opacity: .45; cursor: default; }
+    .file-row:disabled:hover { background: transparent; }
+    .file-name { display: flex; align-items: center; min-width: 0; gap: 7px; }
+    .file-name span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-icon { flex: 0 0 16px; text-align: center; color: var(--vscode-symbolIcon-folderForeground, var(--vscode-descriptionForeground)); }
+    .size { text-align: right; color: var(--vscode-descriptionForeground); }
+    .modified { display: none; color: var(--vscode-descriptionForeground); }
+    .list-status {
+      padding: 7px 10px; border-top: 1px solid var(--soft-line);
+      color: var(--vscode-descriptionForeground); font-size: 12px;
+    }
+    .footer { margin-top: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--soft-line); }
+    .demo { margin: var(--space-2) 0; padding: 10px; border: 1px solid var(--soft-line); border-radius: var(--radius-md); }
+    progress { width: 100%; accent-color: var(--vscode-progressBar-background); }
+    .context-menu {
+      position: fixed; z-index: 10; min-width: 150px; padding: 5px;
+      background: var(--vscode-menu-background, var(--vscode-editorWidget-background));
+      color: var(--vscode-menu-foreground, var(--vscode-foreground));
+      border: 1px solid var(--vscode-menu-border, var(--line)); border-radius: var(--radius-md);
+      box-shadow: 0 4px 14px var(--vscode-widget-shadow, #0005);
+    }
+    .context-menu button { display: block; width: 100%; padding: 6px 10px; border-radius: var(--radius-sm); }
+    .context-menu button:hover, .context-menu button:focus {
+      background: var(--vscode-menu-selectionBackground, var(--vscode-list-hoverBackground));
+      color: var(--vscode-menu-selectionForeground, var(--vscode-foreground));
+    }
+    .context-menu button:disabled { opacity: .45; cursor: default; }
+    .notice {
+      position: fixed; bottom: 8px; left: 8px; right: 8px; padding: 9px 10px;
+      background: var(--vscode-notifications-background, var(--vscode-editorWidget-background));
+      color: var(--vscode-notifications-foreground, var(--vscode-foreground));
+      border: 1px solid var(--vscode-notifications-border, var(--line)); border-radius: var(--radius-md);
+    }
+    @media (min-width: 470px) {
+      .columns, .file-row { grid-template-columns: minmax(0, 1fr) 75px 105px; }
+      .modified { display: block; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .repo-group > summary::before { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <script>
+    const vscode = acquireVsCodeApi();
+    const samples = __SAMPLE_DATA__;
+    const saved = vscode.getState() || {};
+    const state = {
+      repoId: null, envId: null, path: [],
+      expanded: saved.expanded || ['a'], selected: saved.selected || null,
+      last: saved.last || {}, demo: null
+    };
+    const app = document.getElementById('app');
+    let timer;
+    let menu;
+    let menuTarget;
+    let noticeTimer;
+    const opened = new Set();
+    function closeMenu() {
+      menu?.remove();
+      menu = null;
+      menuTarget?.classList.remove('context-target');
+      menuTarget = null;
+    }
+    function notify(message) {
+      document.querySelector('.notice')?.remove();
+      clearTimeout(noticeTimer);
+      const notice = el('div', message, 'notice');
+      notice.setAttribute('role', 'status');
+      document.body.append(notice);
+      noticeTimer = setTimeout(() => notice.remove(), 1800);
+    }
+    function showMenu(event, items) {
+      event.preventDefault();
+      closeMenu();
+      menuTarget = event.currentTarget;
+      menuTarget.classList.add('context-target');
+      menu = el('div', undefined, 'context-menu');
+      menu.setAttribute('role', 'menu');
+      items.forEach(item => {
+        const node = button(item.label, () => { closeMenu(); item.action(); });
+        node.setAttribute('role', 'menuitem');
+        node.disabled = !!item.disabled;
+        menu.append(node);
+      });
+      document.body.append(menu);
+      const rect = menu.getBoundingClientRect();
+      menu.style.left = Math.max(0, Math.min(event.clientX, window.innerWidth - rect.width)) + 'px';
+      menu.style.top = Math.max(0, Math.min(event.clientY, window.innerHeight - rect.height)) + 'px';
+      menu.addEventListener('keydown', key => {
+        if (key.key === 'Escape') { key.preventDefault(); closeMenu(); return; }
+        if (key.key !== 'ArrowDown' && key.key !== 'ArrowUp') return;
+        key.preventDefault();
+        const items = [...menu.querySelectorAll('button:not(:disabled)')];
+        const index = items.indexOf(document.activeElement);
+        const next = (index + (key.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        items[next]?.focus();
+      });
+      menu.querySelector('button:not(:disabled)')?.focus();
+    }
+    document.addEventListener('pointerdown', event => { if (menu && !menu.contains(event.target)) closeMenu(); });
+    window.addEventListener('blur', closeMenu);
+    function selectEnvironment(repoId, envId) {
+      state.selected = envId;
+      state.last[repoId] = envId;
+      save();
+    }
+    function save() {
+      vscode.setState({ expanded: state.expanded, selected: state.selected, last: state.last });
+    }
+    function el(tag, text, cls) {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (cls) node.className = cls;
+      return node;
+    }
+    function button(text, action, cls, title) {
+      const node = el('button', text, cls);
+      node.type = 'button';
+      if (title) node.title = title;
+      node.addEventListener('click', action);
+      return node;
+    }
+    function currentRepo() { return samples.find(repo => repo.id === state.repoId); }
+    function currentEnv() { return currentRepo()?.environments.find(env => env.id === state.envId); }
+    function browse(repoId, envId) {
+      opened.add(envId);
+      state.repoId = repoId;
+      state.envId = envId;
+      state.path = [];
+      state.selected = envId;
+      state.last[repoId] = envId;
+      save();
+      render();
+    }
+    function tree() {
+      const bar = el('div', undefined, 'bar');
+      bar.append(el('span', '仓库列表', 'label'), button('↻', render, 'action', '刷新模拟列表'));
+      app.append(bar);
+      samples.forEach(repo => {
+        const group = el('details', undefined, 'repo-group');
+        group.open = state.expanded.includes(repo.id);
+        const summary = el('summary', repo.name);
+        summary.addEventListener('contextmenu', event => showMenu(event, [
+          { label: '打开配置示例', action: () => vscode.postMessage({ type: 'config', repoId: repo.id }) },
+          { label: '刷新列表', action: () => { render(); notify('模拟仓库列表已刷新'); } }
+        ]));
+        group.append(summary);
+        group.addEventListener('toggle', () => {
+          const next = new Set(state.expanded);
+          if (group.open) next.add(repo.id); else next.delete(repo.id);
+          state.expanded = [...next];
+          save();
+        });
+        if (!repo.environments.length) group.append(el('div', '尚未配置环境', 'empty'));
+        repo.environments.forEach(env => {
+          const node = button(env.name, () => selectEnvironment(repo.id, env.id),
+            'env', '双击或按 Enter 浏览');
+          node.dataset.id = env.id;
+          node.addEventListener('contextmenu', event => {
+            selectEnvironment(repo.id, env.id);
+            showMenu(event, [
+              { label: '浏览', action: () => browse(repo.id, env.id) },
+              { label: '刷新', action: () => { render(); notify('模拟环境列表已刷新'); } },
+              { label: '断开连接', disabled: !opened.has(env.id), action: () => {
+                opened.delete(env.id); render(); notify('已断开模拟会话');
+              } }
+            ]);
+          });
+          node.addEventListener('dblclick', () => browse(repo.id, env.id));
+          node.addEventListener('keydown', event => {
+            if (event.key === 'Enter') { event.preventDefault(); browse(repo.id, env.id); }
+          });
+          group.append(node);
+        });
+        app.append(group);
+      });
+    }
+    function entriesAt(env, segments) {
+      let entries = env.entries;
+      for (const name of segments) {
+        const folder = entries.find(item => item.name === name && item.children);
+        if (!folder) return [];
+        entries = folder.children;
+      }
+      return entries;
+    }
+    function browser() {
+      const repo = currentRepo();
+      const env = currentEnv();
+      if (!repo || !env) { state.repoId = null; render(); return; }
+      const panel = el('section', undefined, 'browser');
+      const target = el('div', undefined, 'target');
+      const repoName = button('', () => { state.repoId = null; state.path = []; render(); }, 'repo-back', '返回仓库列表');
+      repoName.setAttribute('aria-label', '返回仓库列表，当前仓库：' + repo.name);
+      repoName.append(el('span', '←', 'back-arrow'), el('span', repo.name));
+      target.append(repoName);
+      const select = el('select');
+      select.setAttribute('aria-label', '当前环境');
+      repo.environments.forEach(item => {
+        const option = el('option', item.name);
+        option.value = item.id;
+        option.selected = item.id === env.id;
+        select.append(option);
+      });
+      select.addEventListener('change', () => browse(repo.id, select.value));
+      const selectWrap = el('div', undefined, 'env-select');
+      selectWrap.append(select);
+      target.append(selectWrap);
+      panel.append(target);
+      const location = el('div', undefined, 'location');
+      const pathText = '/' + state.path.join('/');
+      const pathLabel = el('div', pathText, 'path-display');
+      pathLabel.title = pathText;
+      location.append(pathLabel, button('↻', render, 'action', '刷新模拟目录'));
+      panel.append(location);
+      const listing = el('div', undefined, 'listing');
+      const columns = el('div', undefined, 'columns');
+      columns.append(el('span', '文件名'), el('span', '大小', 'size'), el('span', '最近修改', 'modified'));
+      const rows = el('div', undefined, 'file-rows');
+      listing.append(columns, rows);
+      function row(name, isFolder, size, modified, action, title) {
+        const node = button('', action, 'file-row', title || name);
+        const nameCell = el('span', undefined, 'file-name');
+        nameCell.append(el('span', isFolder ? '▰' : '▤', 'file-icon'), el('span', name));
+        node.append(nameCell, el('span', size, 'size'), el('span', modified, 'modified'));
+        rows.append(node);
+      }
+      const parent = button('', goUp, 'file-row', '单击返回上级目录');
+      const parentName = el('span', undefined, 'file-name');
+      parentName.append(el('span', '↰', 'file-icon'), el('span', '.. 返回上级目录'));
+      parent.append(parentName, el('span', '', 'size'), el('span', '', 'modified'));
+      parent.disabled = state.path.length === 0;
+      if (parent.disabled) parent.title = '已在根目录';
+      function goUp() {
+        if (!state.path.length) return;
+        state.path.pop();
+        render();
+      }
+      rows.append(parent);
+      const entries = entriesAt(env, state.path);
+      if (!entries.length) rows.append(el('div', '此目录为空', 'empty'));
+      const encoder = new TextEncoder();
+      let bytes = 0;
+      let folders = 0;
+      entries.forEach(entry => {
+        const isFolder = Array.isArray(entry.children);
+        const size = isFolder ? 0 : encoder.encode(entry.content || '').length;
+        if (isFolder) folders++; else bytes += size;
+        row(entry.name, isFolder, isFolder ? '' : size + ' B', '2026-12-23', () => {
+          if (entry.children) { state.path.push(entry.name); render(); }
+          else vscode.postMessage({ type: 'preview', environmentId: env.id, filePath: [...state.path, entry.name] });
+        });
+      });
+      listing.append(el('div', (entries.length - folders) + ' 个文件 · ' + folders + ' 个目录 · ' + bytes + ' B', 'list-status'));
+      panel.append(listing);
+      app.append(panel);
+    }
+    function startDemo() {
+      clearInterval(timer);
+      state.demo = { value: 0, status: '演示中' };
+      render();
+      timer = setInterval(() => {
+        state.demo.value = Math.min(100, state.demo.value + 10);
+        if (state.demo.value === 100) { clearInterval(timer); state.demo.status = '演示完成'; }
+        render();
+      }, 350);
+    }
+    function render() {
+      closeMenu();
+      app.replaceChildren();
+      if (state.repoId) { browser(); return; }
+      tree();
+      const footer = el('div', undefined, 'footer');
+      footer.append(button('进度与结果演示', startDemo, 'action'));
+      if (state.demo) {
+        const card = el('div', undefined, 'demo');
+        card.append(el('div', state.demo.status, 'label'));
+        const progress = el('progress');
+        progress.max = 100;
+        progress.value = state.demo.value;
+        card.append(progress, el('div', state.demo.value + '%', 'muted'));
+        if (state.demo.status === '演示中') {
+          card.append(button('取消演示', () => {
+            clearInterval(timer); state.demo.status = '已取消'; render();
+          }, 'action'));
+        } else {
+          card.append(button('关闭', () => { state.demo = null; render(); }, 'action'));
+        }
+        footer.append(card);
+      }
+      footer.append(el('div', '静态界面原型 · 模拟数据', 'muted'));
+      app.append(footer);
+    }
+    render();
+  </script>
+</body>
+</html>

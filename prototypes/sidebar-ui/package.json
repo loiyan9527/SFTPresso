@@ -1,0 +1,17 @@
+{
+  "name": "sftp-hub-sidebar-prototype",
+  "displayName": "SFTP Hub Sidebar Prototype",
+  "version": "0.0.1",
+  "private": true,
+  "engines": { "vscode": "^1.85.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onView:sftpHubPrototype.sidebar"],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [{ "id": "sftpHubPrototype", "title": "SFTP Hub Prototype", "icon": "icon.svg" }]
+    },
+    "views": {
+      "sftpHubPrototype": [{ "type": "webview", "id": "sftpHubPrototype.sidebar", "name": "SFTP Hub" }]
+    }
+  }
+}

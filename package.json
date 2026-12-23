@@ -1,0 +1,400 @@
+{
+  "name": "sftp-hub",
+  "displayName": "SFTP Hub",
+  "description": "基于 @jmwerk/SFTPresso 二次开发的独立 VS Code 插件：按工作区多环境浏览远程目录、只读预览、上传下载与传输记录。",
+  "version": "0.1.0",
+  "publisher": "loiyan9527",
+  "author": "loiyan9527",
+  "engines": {
+    "vscode": "^1.138.0",
+    "node": ">=22"
+  },
+  "bugs": {
+    "url": "https://github.com/loiyan9527/SFTPresso/issues"
+  },
+  "qna": "https://github.com/jmwerk/SFTPresso/discussions/categories/q-a",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/loiyan9527/SFTPresso.git"
+  },
+  "license": "MIT",
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "ftp",
+    "sftp",
+    "ssh",
+    "ftps",
+    "sync",
+    "remote",
+    "deploy",
+    "upload",
+    "download",
+    "file transfer",
+    "remote development",
+    "remote explorer"
+  ],
+  "activationEvents": [
+    "workspaceContains:.vscode/sftp.json",
+    "onView:sftpHub",
+    "onStartupFinished"
+  ],
+  "icon": "resources/icon.png",
+  "galleryBanner": {
+    "color": "#1E1E1E",
+    "theme": "dark"
+  },
+  "main": "./dist/extension",
+  "l10n": "./l10n",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "%capabilities.untrustedWorkspaces.description%"
+    }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "sftp",
+          "title": "SFTP",
+          "icon": "resources/remote-explorer.svg"
+        }
+      ]
+    },
+    "views": {
+      "sftp": [
+        {
+          "type": "webview",
+          "id": "sftpHub",
+          "name": "%view.sftpHub.name%",
+          "icon": "resources/remote-explorer.svg",
+          "when": "sftp.enabled"
+        },
+        {
+          "id": "sftpHubHistory",
+          "name": "%view.sftpHubHistory.name%",
+          "contextualTitle": "SFTP",
+          "when": "sftp.enabled"
+        },
+        {
+          "id": "sftpTransfers",
+          "name": "%view.sftpTransfers.name%",
+          "icon": "resources/transfers.svg",
+          "contextualTitle": "SFTP",
+          "when": "sftp.enabled"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "sftpTransfers",
+        "contents": "%viewsWelcome.sftpTransfers.contents%"
+      }
+    ],
+    "colors": [
+      {
+        "id": "sftp.remoteFileForeground",
+        "description": "%color.sftp.remoteFileForeground.description%",
+        "defaults": {
+          "dark": "charts.orange",
+          "light": "charts.orange",
+          "highContrast": "charts.orange",
+          "highContrastLight": "charts.orange"
+        }
+      }
+    ],
+    "configuration": {
+      "type": "object",
+      "title": "%configuration.title%",
+      "properties": {
+        "sftp.showManualUploadNotifications": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "description": "%configuration.sftp.showManualUploadNotifications.description%"
+        },
+        "sftp.debug": {
+          "type": "boolean",
+          "default": false,
+          "description": "%configuration.sftp.debug.description%"
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "sftpHub.retryTransfer",
+        "title": "%sftpHub.retryTransfer.title%",
+        "category": "SFTP Hub"
+      },
+      {
+        "command": "sftpHub.clearHistory",
+        "title": "%sftpHub.clearHistory.title%",
+        "category": "SFTP Hub"
+      },
+      {
+        "command": "sftpHub.uploadFolder",
+        "title": "%sftpHub.uploadFolder.title%",
+        "category": "SFTP Hub"
+      },
+      {
+        "command": "sftp.config",
+        "title": "%sftp.config.title%",
+        "category": "SFTP"
+      },
+      {
+        "command": "sftp.testConnection",
+        "title": "%sftp.testConnection.title%",
+        "category": "SFTP"
+      },
+      {
+        "command": "sftp.disconnect",
+        "title": "%sftp.disconnect.title%",
+        "category": "SFTP"
+      },
+      {
+        "command": "sftp.savePassword",
+        "title": "%sftp.savePassword.title%",
+        "category": "SFTP"
+      },
+      {
+        "command": "sftp.clearPassword",
+        "title": "%sftp.clearPassword.title%",
+        "category": "SFTP"
+      },
+      {
+        "command": "sftp.migratePassword",
+        "title": "%sftp.migratePassword.title%",
+        "category": "SFTP"
+      },
+      {
+        "command": "sftp.showHostKey",
+        "title": "%sftp.showHostKey.title%",
+        "category": "SFTP"
+      },
+      {
+        "command": "sftp.forgetHostKey",
+        "title": "%sftp.forgetHostKey.title%",
+        "category": "SFTP"
+      },
+      {
+        "command": "sftp.cancelAllTransfer",
+        "title": "%sftp.cancelAllTransfer.title%",
+        "category": "SFTP",
+        "icon": "$(close-all)"
+      },
+      {
+        "command": "sftp.cancelTransfer",
+        "title": "%sftp.cancelTransfer.title%",
+        "category": "SFTP",
+        "icon": "$(close)"
+      },
+      {
+        "command": "sftp.retryTransfer",
+        "title": "%sftp.retryTransfer.title%",
+        "category": "SFTP",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "sftp.clearFailedTransfers",
+        "category": "SFTP",
+        "title": "%sftp.clearFailedTransfers.title%",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "sftp.toggleOutput",
+        "title": "%sftp.toggleOutput.title%",
+        "category": "SFTP"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "sftp.config"
+        },
+        {
+          "command": "sftp.toggleOutput",
+          "when": "sftp.enabled"
+        },
+        {
+          "command": "sftp.migratePassword",
+          "when": "sftp.enabled"
+        },
+        {
+          "command": "sftp.savePassword",
+          "when": "sftp.enabled"
+        },
+        {
+          "command": "sftp.clearPassword",
+          "when": "sftp.enabled"
+        },
+        {
+          "command": "sftp.testConnection",
+          "when": "sftp.enabled"
+        },
+        {
+          "command": "sftp.disconnect",
+          "when": "sftp.enabled"
+        },
+        {
+          "command": "sftp.showHostKey",
+          "when": "sftp.enabled"
+        },
+        {
+          "command": "sftp.forgetHostKey",
+          "when": "sftp.enabled"
+        },
+        {
+          "command": "sftp.cancelAllTransfer",
+          "when": "sftp.enabled"
+        },
+        {
+          "command": "sftp.clearFailedTransfers",
+          "when": "sftp.enabled"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "sftpHub.uploadFolder",
+          "group": "sftpHub@1",
+          "when": "sftp.enabled && explorerResourceIsFolder && !explorerResourceIsRoot && (!sftpHub.hasLockedFolder || resourcePath in sftpHub.lockedFolders)"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "sftp.clearFailedTransfers",
+          "when": "view == sftpTransfers && sftp.transfers.hasFailed",
+          "group": "navigation"
+        },
+        {
+          "command": "sftp.cancelAllTransfer",
+          "when": "view == sftpTransfers",
+          "group": "navigation"
+        },
+        {
+          "command": "sftpHub.clearHistory",
+          "when": "view == sftpHubHistory",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "sftpHub.retryTransfer",
+          "when": "view == sftpHubHistory && viewItem == sftpHubHistoryItem",
+          "group": "navigation"
+        },
+        {
+          "command": "sftp.cancelTransfer",
+          "group": "inline",
+          "when": "view == sftpTransfers && viewItem == activeTransfer"
+        },
+        {
+          "command": "sftp.retryTransfer",
+          "group": "inline",
+          "when": "view == sftpTransfers && viewItem == failedTransfer"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "sftp.upload.changedFiles",
+        "key": "ctrl+alt+u",
+        "when": "sftp.enabled"
+      }
+    ],
+    "languages": [
+      {
+        "id": "jsonc",
+        "filenamePatterns": [
+          "**/.vscode/sftp.json"
+        ]
+      }
+    ],
+    "jsonValidation": [
+      {
+        "fileMatch": ".vscode/sftp.json",
+        "url": "./schema/config.schema.json"
+      }
+    ],
+    "resourceLabelFormatters": [
+      {
+        "scheme": "remote",
+        "formatting": {
+          "label": "${path}",
+          "separator": "/"
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "postinstall": "patch-package",
+    "vscode:prepublish": "npm run typecheck && npm run compile",
+    "compile": "node esbuild.mjs --production",
+    "dev": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.{ts,js}\" \"__mocks__/**/*.js\" \"*.mjs\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.{ts,js}\" \"__mocks__/**/*.js\" \"*.mjs\"",
+    "l10n:export": "vscode-l10n-dev export --outDir ./l10n ./src",
+    "test": "jest",
+    "test:integration": "jest --config test/integration/jest.config.js",
+    "test:integration:up": "sh test/integration/openssh/prepare-keys.sh && docker compose -f test/integration/docker-compose.yml up -d --build --wait",
+    "test:integration:down": "docker compose -f test/integration/docker-compose.yml down -v",
+    "package": "vsce package",
+    "pub:debug": "rm -rf _debug && mkdir _debug && vsce package --out _debug/sftp-debug.vsix && cd _debug && git init && git commit --allow-empty -m 'update debug package' && git checkout -b debug-pacakge && cp ../INSTALL_DEBUG.md README.md  && git add . && git commit -am 'update debug package' && git push git@github.com:jmwerk/SFTPresso.git debug-pacakge --force"
+  },
+  "devDependencies": {
+    "@types/fs-extra": "^11.0.4",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26.6.6",
+    "@types/vscode": "~1.138.0",
+    "@vscode/l10n-dev": "0.0.35",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "jest": "^30.5.2",
+    "memfs": "4.80.1",
+    "patch-package": "^8.0.1",
+    "prettier": "3.10.1",
+    "ts-jest": "^29.4.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "dependencies": {
+    "async": "^3.2.6",
+    "basic-ftp": "^6.2.6",
+    "fs-extra": "^11.4.1",
+    "ignore": "^7.0.17",
+    "joi": "^18.3.2",
+    "jsonc-parser": "^3.3.1",
+    "lodash.debounce": "^4.0.8",
+    "lru-cache": "^11.5.3",
+    "ssh-config": "^5.3.0",
+    "ssh2": "^1.17.0",
+    "tmp": "^0.2.1",
+    "upath": "^3.0.8",
+    "vscode-uri": "^3.2.0"
+  },
+  "jest": {
+    "verbose": true,
+    "moduleFileExtensions": [
+      "ts",
+      "js"
+    ],
+    "transform": {
+      "^.+\\.ts$": "ts-jest"
+    },
+    "testMatch": [
+      "<rootDir>/test/**/*.spec.js",
+      "<rootDir>/src/**/__tests__/*.ts"
+    ]
+  },
+  "overrides": {
+    "minimatch": "^11.0.8",
+    "glob": "^14.0.6"
+  },
+  "contributors": [
+    "Joe Werkheiser <j.m.werkheiser@gmail.com> (https://github.com/jmwerk) — 源作者"
+  ]
+}
